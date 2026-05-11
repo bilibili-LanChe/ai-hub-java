@@ -24,6 +24,7 @@ import java.util.List;
 @RequestMapping("/conversations")
 @RequiredArgsConstructor
 public class ConversationController {
+    //空提交
 
     private final ConversationService conversationService;
 
