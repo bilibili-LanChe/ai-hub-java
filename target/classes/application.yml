@@ -1,0 +1,47 @@
+server:
+  port: 9001
+
+spring:
+  application:
+    name: ai-hub-java
+
+  # MySQL
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/ai_hub?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+
+  # Redis
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:          # 没有密码留空
+      database: 0
+
+  # Jackson
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+# MyBatis-Plus
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.aihub.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# JWT
+jwt:
+  secret: your-jwt-secret-key-must-be-at-least-32-chars
+  expire: 86400000    # 24小时，单位毫秒
+
+# Python AI 服务地址
+ai-hub:
+  python-service-url: http://localhost:8001
+  internal-api-key: change-me-internal-key   # 与 Python .env 保持一致
