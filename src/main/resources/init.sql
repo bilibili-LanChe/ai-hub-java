@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS `message` (
     `conversation_id` BIGINT       NOT NULL COMMENT '会话ID',
     `role`            VARCHAR(16)  NOT NULL COMMENT 'user/assistant/system',
     `content`         LONGTEXT     NOT NULL COMMENT '消息内容',
+    `model`           VARCHAR(64)  DEFAULT NULL COMMENT '生成该消息使用的模型（assistant 消息记录）',
     `tokens`          INT          DEFAULT 0 COMMENT 'token 消耗',
     `created_at`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),

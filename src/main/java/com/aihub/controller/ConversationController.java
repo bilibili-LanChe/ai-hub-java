@@ -2,8 +2,10 @@ package com.aihub.controller;
 
 import com.aihub.common.enums.UserContext;
 import com.aihub.common.result.Result;
+import com.aihub.dto.request.UpdateTitleRequest;
 import com.aihub.dto.response.ConversationResponse;
 import com.aihub.service.ConversationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
@@ -50,6 +52,22 @@ public class ConversationController {
             return Mono.fromCallable(() -> conversationService.getDetail(id, userId))
                     .subscribeOn(Schedulers.boundedElastic())
                     .map(Result::success);
+        });
+    }
+
+    /**
+     * 修改会话标题
+     * PUT /conversations/{id}
+     * Body: { "title": "新标题" }
+     */
+    @PutMapping("/{id}")
+    public Mono<Result<Void>> updateTitle(@PathVariable Long id,
+                                          @Valid @RequestBody UpdateTitleRequest request) {
+        return Mono.deferContextual(ctx -> {
+            Long userId = ctx.get(UserContext.USER_ID_KEY);
+            return Mono.fromRunnable(() -> conversationService.updateTitle(id, userId, request.getTitle()))
+                    .subscribeOn(Schedulers.boundedElastic())
+                    .thenReturn(Result.<Void>success());
         });
     }
 

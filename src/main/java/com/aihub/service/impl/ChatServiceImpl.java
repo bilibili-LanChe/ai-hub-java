@@ -59,8 +59,7 @@ public class ChatServiceImpl implements ChatService {
                     body.put("stream", false);
 
                     return aiServiceClient.chatCompletion(body)
-                            // 拿到 AI 响应后保存消息并构建返回结构（仍需切到阻塞线程池）
-                            .flatMap(resp -> Mono.fromCallable(() -> saveAndBuildResponse(resp, conversation, request.getContent()))
+                            .flatMap(resp -> Mono.fromCallable(() -> saveAndBuildResponse(resp, conversation, request.getModel(), request.getContent()))
                                     .subscribeOn(Schedulers.boundedElastic()));
                 });
     }
@@ -75,7 +74,7 @@ public class ChatServiceImpl implements ChatService {
                 .subscribeOn(Schedulers.boundedElastic())
                 .flatMapMany(conversation -> {
                     // 流式模式：先保存用户消息（fire-and-forget，不阻塞主流程）
-                    Mono.fromCallable(() -> saveMessage(conversation.getId(), "user", request.getContent()))
+                    Mono.fromCallable(() -> saveMessage(conversation.getId(), "user", request.getContent(), null))
                             .subscribeOn(Schedulers.boundedElastic()).subscribe();
 
                     List<Map<String, String>> messages = buildMessages(conversation.getId(), request.getContent());
@@ -102,9 +101,9 @@ public class ChatServiceImpl implements ChatService {
                                     }
                                 }
                             })
-                            // 流结束后将 AI 完整回复异步落库
+                            // 流结束后将 AI 完整回复异步落库（记录模型名便于前端分组）
                             .doOnComplete(() ->
-                                    Mono.fromCallable(() -> saveMessage(conversation.getId(), "assistant", fullContent.toString()))
+                                    Mono.fromCallable(() -> saveMessage(conversation.getId(), "assistant", fullContent.toString(), request.getModel()))
                                             .subscribeOn(Schedulers.boundedElastic()).subscribe()
                             );
                 });
@@ -165,13 +164,15 @@ public class ChatServiceImpl implements ChatService {
 
     /**
      * 持久化一条消息到数据库
+     * @param model assistant 消息传模型名；user 消息传 null
      */
-    private Message saveMessage(Long conversationId, String role, String content) {
+    private Message saveMessage(Long conversationId, String role, String content, String model) {
         Message msg = new Message();
         msg.setConversationId(conversationId);
         msg.setRole(role);
         msg.setContent(content);
-        msg.setTokens(0); // 暂不统计 token，后续可接计费模块
+        msg.setModel(model);
+        msg.setTokens(0);
         messageMapper.insert(msg);
         return msg;
     }
@@ -180,9 +181,9 @@ public class ChatServiceImpl implements ChatService {
      * 非流式专用：解析 Python 服务响应，保存用户消息和 AI 消息，构建返回 DTO
      */
     @SuppressWarnings("unchecked")
-    private ConversationResponse saveAndBuildResponse(Map<?, ?> resp, Conversation conversation, String userContent) {
+    private ConversationResponse saveAndBuildResponse(Map<?, ?> resp, Conversation conversation, String model, String userContent) {
         // 保存用户消息
-        saveMessage(conversation.getId(), "user", userContent);
+        saveMessage(conversation.getId(), "user", userContent, null);
 
         // 从 choices[0].message.content 中取出 AI 回复文本
         List<Map<?, ?>> choices = (List<Map<?, ?>>) resp.get("choices");
@@ -192,8 +193,8 @@ public class ChatServiceImpl implements ChatService {
             if (message != null) aiContent = (String) message.get("content");
         }
 
-        // 保存 AI 回复消息
-        saveMessage(conversation.getId(), "assistant", aiContent);
+        // 保存 AI 回复消息（记录模型名）
+        saveMessage(conversation.getId(), "assistant", aiContent, model);
 
         // 构建并返回响应 DTO（只返回本次 AI 消息，历史消息由 /conversations/{id} 接口查询）
         ConversationResponse response = new ConversationResponse();

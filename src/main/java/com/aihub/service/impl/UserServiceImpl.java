@@ -6,6 +6,7 @@ import com.aihub.config.JwtConfig;
 import com.aihub.dto.request.LoginRequest;
 import com.aihub.dto.request.RegisterRequest;
 import com.aihub.dto.response.LoginResponse;
+import com.aihub.dto.response.UserProfileResponse;
 import com.aihub.entity.User;
 import com.aihub.mapper.UserMapper;
 import com.aihub.service.UserService;
@@ -72,6 +73,18 @@ public class UserServiceImpl implements UserService {
 
         // 生成 token，payload 中包含 userId 和 username
         String token = jwtConfig.generateToken(user.getId(), user.getUsername());
-        return new LoginResponse(user.getId(), user.getUsername(), token);
+        return new LoginResponse(user.getId(), user.getUsername(), user.getEmail(), token);
+    }
+
+    /**
+     * 获取用户基本信息（用于侧边栏展示）
+     */
+    @Override
+    public UserProfileResponse getProfile(Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.USER_NOT_FOUND);
+        }
+        return new UserProfileResponse(user.getId(), user.getUsername(), user.getEmail());
     }
 }

@@ -75,6 +75,19 @@ public class ConversationServiceImpl implements ConversationService {
         conversationMapper.deleteById(conversationId);
     }
 
+    /**
+     * 修改会话标题
+     */
+    @Override
+    public void updateTitle(Long conversationId, Long userId, String title) {
+        Conversation conversation = conversationMapper.selectById(conversationId);
+        if (conversation == null || !conversation.getUserId().equals(userId)) {
+            throw new BusinessException(ResultCode.NOT_FOUND);
+        }
+        conversation.setTitle(title);
+        conversationMapper.updateById(conversation);
+    }
+
     /** Conversation 实体 → ConversationResponse DTO（不含消息列表） */
     private ConversationResponse toResponse(Conversation c) {
         ConversationResponse r = new ConversationResponse();
@@ -82,6 +95,7 @@ public class ConversationServiceImpl implements ConversationService {
         r.setTitle(c.getTitle());
         r.setModel(c.getModel());
         r.setCreatedAt(c.getCreatedAt());
+        r.setUpdatedAt(c.getUpdatedAt());
         return r;
     }
 
@@ -91,6 +105,7 @@ public class ConversationServiceImpl implements ConversationService {
         r.setId(m.getId());
         r.setRole(m.getRole());
         r.setContent(m.getContent());
+        r.setModel(m.getModel());
         r.setCreatedAt(m.getCreatedAt());
         return r;
     }

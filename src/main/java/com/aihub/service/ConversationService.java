@@ -8,4 +8,5 @@ public interface ConversationService {
     List<ConversationResponse> listByUser(Long userId);
     ConversationResponse getDetail(Long conversationId, Long userId);
     void delete(Long conversationId, Long userId);
+    void updateTitle(Long conversationId, Long userId, String title);
 }

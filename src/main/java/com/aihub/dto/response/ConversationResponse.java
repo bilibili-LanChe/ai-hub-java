@@ -11,5 +11,6 @@ public class ConversationResponse {
     private String title;
     private String model;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private List<MessageResponse> messages;
 }

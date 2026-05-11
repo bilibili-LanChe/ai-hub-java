@@ -26,6 +26,9 @@ public class Message {
     /** 消息正文内容 */
     private String content;
 
+    /** 生成该条消息使用的模型（assistant 消息记录，user 消息为 null） */
+    private String model;
+
     /** 本条消息消耗的 token 数，暂存 0，后续可接入计费 */
     private Integer tokens;
 
